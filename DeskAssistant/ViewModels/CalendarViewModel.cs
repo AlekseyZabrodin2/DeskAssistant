@@ -218,8 +218,8 @@ namespace DeskAssistant.ViewModels
             try
             {
                 _loggerHelper.LogEnteringTheMethod();
-                await GetBirthdaysFromDbAsync();
                 GetWeekPeriodAndSelectedDate();
+                await GetBirthdaysFromDbAsync();
                 await GetAllTasksFromDbAsync();
                 await CheckForNotificationsAsync();
             }
