@@ -24,11 +24,12 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <Grid Grid.RowSpan="3" Visibility="{Binding GridVisible}">
             <Grid.Background>
-                <AcrylicBrush TintColor="White" TintOpacity="0.7" />
+                <AcrylicBrush TintColor="Gray" TintOpacity="0.2" />
             </Grid.Background>
         </Grid>
 
@@ -74,14 +75,10 @@
                     </table:TableView.Columns>
                 </table:TableView>
             </ScrollView>
-            <ProgressRing
-                Width="150"
-                Height="150"
-                IsActive="{Binding ProgressRingIsActive}" />
         </Grid>
         <Grid Grid.Row="2">
             <StackPanel
-                Margin="20"
+                Margin="20,20,20,10"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Bottom"
                 Orientation="Horizontal"
@@ -89,7 +86,8 @@
                 <Button
                     Width="150"
                     Height="50"
-                    Command="{Binding SendEmailAboutAllBirthdaysCommand}">
+                    Command="{Binding SendEmailAboutAllBirthdaysCommand}"
+                    IsEnabled="{Binding SendButtonsIsEnabled}">
                     <TextBlock HorizontalTextAlignment="Center" TextWrapping="Wrap">
                         Email about<LineBreak />
                         All Birthdays</TextBlock>
@@ -97,7 +95,8 @@
                 <Button
                     Width="150"
                     Height="50"
-                    Command="{Binding SendEmailAboutNextBirthdayCommand}">
+                    Command="{Binding SendEmailAboutNextBirthdayCommand}"
+                    IsEnabled="{Binding SendButtonsIsEnabled}">
                     <TextBlock HorizontalTextAlignment="Center" TextWrapping="Wrap">
                         Email about<LineBreak />
                         next Birthdays</TextBlock>
@@ -105,5 +104,22 @@
 
             </StackPanel>
         </Grid>
+
+        <Border Grid.Row="3" Grid.ColumnSpan="2">
+            <StackPanel
+                Margin="10"
+                VerticalAlignment="Center"
+                Orientation="Horizontal">
+                <TextBlock Margin="0,0,15,0" Text="Notification:" />
+                <TextBlock Foreground="{Binding NotificationMessageBrush}" Text="{Binding NotificationMessage}" />
+            </StackPanel>
+        </Border>
+
+        <ProgressRing
+            Grid.RowSpan="4"
+            Width="150"
+            Height="150"
+            IsActive="{Binding ProgressRingIsActive}" />
+
     </Grid>
 </Page>

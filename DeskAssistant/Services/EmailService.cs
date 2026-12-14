@@ -1,6 +1,6 @@
 ﻿using DeskAssistant.SecureService;
+using MailKit;
 using MailKit.Net.Smtp;
-using MailKit.Security;
 using Microsoft.Extensions.Options;
 using MimeKit;
 using NLog;
@@ -28,6 +28,8 @@ namespace DeskAssistant.Services
 
             try
             {
+                _logger.Info("The sending of the email has started");
+
                 MimeMessage emailMessage = new MimeMessage();
 
                 emailMessage.From.Add(new MailboxAddress(mailSubscriberFrom, emailIdFrom));

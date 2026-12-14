@@ -22,7 +22,7 @@
             x:Name="PageHeader"
             Margin="36,30,36,0"
             Style="{StaticResource TitleTextBlockStyle}"
-            Text="Settings" />
+            Text="Настройки" />
 
         <ScrollViewer
             x:Name="contentSV"
@@ -43,54 +43,8 @@
                 <TextBlock
                     Margin="0,20,0,0"
                     Style="{StaticResource SubtitleTextBlockStyle}"
-                    Text="Appearance &amp; behavior" />
+                    Text="Уведомления" />
 
-                <Border
-                    Padding="16"
-                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1"
-                    CornerRadius="8">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-
-                        <FontIcon
-                            Grid.Column="0"
-                            Margin="0,0,12,0"
-                            VerticalAlignment="Center"
-                            FontSize="16"
-                            Glyph="&#xE790;" />
-
-                        <StackPanel Grid.Column="1">
-                            <TextBlock
-                                FontWeight="SemiBold"
-                                Style="{StaticResource BaseTextBlockStyle}"
-                                Text="App theme" />
-                            <TextBlock
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Text="Select which app theme to display" />
-                        </StackPanel>
-
-                        <!--  ComboBox для выбора темы  -->
-                        <!--<ComboBox
-                            x:Name="themeMode"
-                            Grid.Column="2"
-                            MinWidth="120"
-                            AutomationProperties.AutomationId="themeModeComboBox"
-                            ItemsSource="{x:Bind ViewModel.ThemeModes}"
-                            SelectedItem="{x:Bind ViewModel.SelectedThemeMode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />-->
-                    </Grid>
-                </Border>
-
-                <TextBlock
-                    Margin="0,20,0,0"
-                    Style="{StaticResource SubtitleTextBlockStyle}"
-                    Text="Notifications" />
                 <Expander
                     Padding="16"
                     HorizontalAlignment="Stretch"
@@ -121,12 +75,12 @@
                                     Margin="0,10,0,5"
                                     FontWeight="SemiBold"
                                     Style="{StaticResource BaseTextBlockStyle}"
-                                    Text="Notifications settings" />
+                                    Text="Напоминания о задачах" />
                                 <TextBlock
                                     Margin="0,5,0,10"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                     Style="{StaticResource CaptionTextBlockStyle}"
-                                    Text="Morning tasks notifications" />
+                                    Text="Расписание напоминаний на выбранные дни" />
                             </StackPanel>
                         </Grid>
                     </Expander.Header>
@@ -142,17 +96,16 @@
                                 CornerRadius="8">
                                 <StackPanel HorizontalAlignment="Stretch" Spacing="12">
                                     <StackPanel Orientation="Horizontal">
-                                        <!--  Утренние уведомления  -->
                                         <ToggleSwitch
-                                            Header="Morning notifications"
+                                            Header="Включить напоминание"
                                             IsOn="{Binding NotificationIsOn, Mode=TwoWay}"
-                                            OffContent="Disabled"
-                                            OnContent="Enabled" />
+                                            OffContent="Выкл"
+                                            OnContent="Вкл" />
                                         <TextBlock
                                             Margin="140,0,0,4"
                                             FontWeight="SemiBold"
                                             Style="{StaticResource BaseTextBlockStyle}"
-                                            Text="Message:" />
+                                            Text="Сообщение:" />
                                         <TextBlock
                                             Width="500"
                                             Margin="10,0,0,4"
@@ -163,22 +116,20 @@
                                             TextWrapping="Wrap" />
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal">
-                                        <!--  Время уведомлений  -->
                                         <TimePicker
                                             Margin="0,0,0,4"
                                             ClockIdentifier="24HourClock"
-                                            Header="Notification time"
+                                            Header="Время напоминания"
                                             IsEnabled="True"
                                             SelectedTime="{Binding SelectedTime}"
                                             Time="{Binding NotificationTime, Mode=TwoWay}" />
 
-                                        <!--  Дни недели  -->
                                         <StackPanel Margin="50,0,0,0">
                                             <TextBlock
                                                 Margin="0,0,0,4"
                                                 FontWeight="SemiBold"
                                                 Style="{StaticResource BaseTextBlockStyle}"
-                                                Text="Days of week" />
+                                                Text="Дни недели" />
 
                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                 <CheckBox
@@ -222,7 +173,7 @@
                                                     VerticalAlignment="Center"
                                                     FontSize="16"
                                                     Glyph="&#xE106;" />
-                                                <TextBlock Text="Cancel" />
+                                                <TextBlock Text="Отмена" />
                                             </StackPanel>
                                         </Button>
                                         <Button Margin="5,4" Command="{Binding SaveNotificationSettingsCommand}">
@@ -233,7 +184,7 @@
                                                     VerticalAlignment="Center"
                                                     FontSize="16"
                                                     Glyph="&#xE105;" />
-                                                <TextBlock Text="Save" />
+                                                <TextBlock Text="Сохранить" />
                                             </StackPanel>
                                         </Button>
                                     </StackPanel>
@@ -246,7 +197,7 @@
                                     Margin="16,16,10,10"
                                     FontWeight="SemiBold"
                                     Style="{StaticResource BaseTextBlockStyle}"
-                                    Text="Notifications list" />
+                                    Text="Сохранённые напоминания" />
                                 <Border
                                     HorizontalAlignment="Stretch"
                                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
@@ -254,209 +205,314 @@
                                     BorderThickness="1"
                                     CornerRadius="8">
                                     <StackPanel HorizontalAlignment="Stretch" Spacing="10">
-                                        <ListView ItemsSource="{Binding NotificationCollectionModel}">
-                                            <ListView.Header>
-                                                <StackPanel>
-                                                    <Border
-                                                        Margin="10,20,10,5"
-                                                        BorderBrush="White"
-                                                        BorderThickness="1"
-                                                        CornerRadius="8,8,0,0">
-                                                        <Grid>
-                                                            <Grid.ColumnDefinitions>
-                                                                <ColumnDefinition Width="80" />
-                                                                <ColumnDefinition Width="80" />
-                                                                <ColumnDefinition Width="30" />
-                                                                <ColumnDefinition Width="30" />
-                                                                <ColumnDefinition Width="30" />
-                                                                <ColumnDefinition Width="30" />
-                                                                <ColumnDefinition Width="30" />
-                                                                <ColumnDefinition Width="30" />
-                                                                <ColumnDefinition Width="30" />
-                                                            </Grid.ColumnDefinitions>
-                                                            <TextBlock
-                                                                Grid.Column="0"
-                                                                Margin="10"
-                                                                HorizontalAlignment="Center"
-                                                                FontWeight="Bold"
-                                                                Text="Статус" />
-                                                            <TextBlock
-                                                                Grid.Column="1"
-                                                                Margin="10"
-                                                                HorizontalAlignment="Center"
-                                                                FontWeight="Bold"
-                                                                Text="Время" />
-                                                            <TextBlock
-                                                                Grid.Column="2"
-                                                                Margin="0,10"
-                                                                HorizontalAlignment="Center"
-                                                                FontWeight="Bold"
-                                                                Text="Пн" />
-                                                            <TextBlock
-                                                                Grid.Column="3"
-                                                                Margin="0,10"
-                                                                HorizontalAlignment="Center"
-                                                                FontWeight="Bold"
-                                                                Text="Вт" />
-                                                            <TextBlock
-                                                                Grid.Column="4"
-                                                                Margin="0,10"
-                                                                HorizontalAlignment="Center"
-                                                                FontWeight="Bold"
-                                                                Text="Ср" />
-                                                            <TextBlock
-                                                                Grid.Column="5"
-                                                                Margin="0,10"
-                                                                HorizontalAlignment="Center"
-                                                                FontWeight="Bold"
-                                                                Text="Чт" />
-                                                            <TextBlock
-                                                                Grid.Column="6"
-                                                                Margin="0,10"
-                                                                HorizontalAlignment="Center"
-                                                                FontWeight="Bold"
-                                                                Text="Пт" />
-                                                            <TextBlock
-                                                                Grid.Column="7"
-                                                                Margin="0,10"
-                                                                HorizontalAlignment="Center"
-                                                                FontWeight="Bold"
-                                                                Text="Сб" />
-                                                            <TextBlock
-                                                                Grid.Column="8"
-                                                                Margin="0,10"
-                                                                HorizontalAlignment="Center"
-                                                                FontWeight="Bold"
-                                                                Text="Вс" />
-                                                        </Grid>
-                                                    </Border>
-                                                </StackPanel>
-                                            </ListView.Header>
-                                            <ListView.ItemTemplate>
-                                                <DataTemplate>
+                                        <TextBlock
+                                            Margin="16,20"
+                                            HorizontalAlignment="Center"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            Style="{StaticResource BaseTextBlockStyle}"
+                                            Text="{Binding SavedNotificationsMessage}"
+                                            Visibility="{Binding SavedNotificationsMessageVisibility}" />
+                                        <ScrollViewer
+                                            Visibility="{Binding SavedNotificationsListVisibility}"
+                                            MaxHeight="360"
+                                            HorizontalScrollBarVisibility="Auto"
+                                            HorizontalScrollMode="Auto"
+                                            VerticalScrollBarVisibility="Auto"
+                                            VerticalScrollMode="Auto">
+                                            <StackPanel HorizontalAlignment="Stretch">
+                                                <Border
+                                                    Margin="10,20,10,5"
+                                                    BorderBrush="White"
+                                                    BorderThickness="1"
+                                                    CornerRadius="8,8,0,0">
                                                     <Grid>
-                                                        <Grid.RowDefinitions>
-                                                            <RowDefinition Height="Auto" />
-                                                            <RowDefinition Height="Auto" />
-                                                        </Grid.RowDefinitions>
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="80" />
                                                             <ColumnDefinition Width="80" />
+                                                            <ColumnDefinition Width="44" />
+                                                            <ColumnDefinition Width="44" />
+                                                            <ColumnDefinition Width="44" />
+                                                            <ColumnDefinition Width="44" />
+                                                            <ColumnDefinition Width="44" />
+                                                            <ColumnDefinition Width="44" />
+                                                            <ColumnDefinition Width="44" />
                                                             <ColumnDefinition Width="Auto" />
-                                                            <ColumnDefinition Width="Auto" />
-                                                            <ColumnDefinition Width="Auto" />
-                                                            <ColumnDefinition Width="Auto" />
-                                                            <ColumnDefinition Width="Auto" />
-                                                            <ColumnDefinition Width="Auto" />
-                                                            <ColumnDefinition Width="Auto" />
-                                                            <ColumnDefinition Width="*" />
                                                         </Grid.ColumnDefinitions>
                                                         <TextBlock
                                                             Grid.Column="0"
-                                                            Margin="20,0,0,0"
-                                                            HorizontalAlignment="Left"
-                                                            VerticalAlignment="Center"
+                                                            Margin="10"
+                                                            HorizontalAlignment="Center"
                                                             FontWeight="Bold"
-                                                            Text="{Binding IsEnabledModel}" />
+                                                            Text="Статус" />
                                                         <TextBlock
                                                             Grid.Column="1"
-                                                            Margin="10,0,0,0"
-                                                            HorizontalAlignment="Left"
-                                                            VerticalAlignment="Center"
-                                                            Text="{Binding NotificationTimeModel}" />
-                                                        <CheckBox
+                                                            Margin="10"
+                                                            HorizontalAlignment="Center"
+                                                            FontWeight="Bold"
+                                                            Text="Время" />
+                                                        <TextBlock
                                                             Grid.Column="2"
-                                                            MinWidth="30"
-                                                            HorizontalAlignment="Right"
-                                                            VerticalAlignment="Center"
-                                                            IsChecked="{Binding MondayIsCheckedModel}"
-                                                            IsEnabled="False" />
-                                                        <CheckBox
+                                                            Margin="0,10"
+                                                            HorizontalAlignment="Center"
+                                                            FontWeight="Bold"
+                                                            Text="Пн" />
+                                                        <TextBlock
                                                             Grid.Column="3"
-                                                            MinWidth="30"
-                                                            HorizontalAlignment="Right"
-                                                            VerticalAlignment="Center"
-                                                            IsChecked="{Binding TuesdayIsCheckedModel}"
-                                                            IsEnabled="False" />
-                                                        <CheckBox
+                                                            Margin="0,10"
+                                                            HorizontalAlignment="Center"
+                                                            FontWeight="Bold"
+                                                            Text="Вт" />
+                                                        <TextBlock
                                                             Grid.Column="4"
-                                                            MinWidth="30"
-                                                            HorizontalAlignment="Right"
-                                                            VerticalAlignment="Center"
-                                                            IsChecked="{Binding WednesdayIsCheckedModel}"
-                                                            IsEnabled="False" />
-                                                        <CheckBox
+                                                            Margin="0,10"
+                                                            HorizontalAlignment="Center"
+                                                            FontWeight="Bold"
+                                                            Text="Ср" />
+                                                        <TextBlock
                                                             Grid.Column="5"
-                                                            MinWidth="30"
-                                                            HorizontalAlignment="Right"
-                                                            VerticalAlignment="Center"
-                                                            IsChecked="{Binding ThursdayIsCheckedModel}"
-                                                            IsEnabled="False" />
-                                                        <CheckBox
+                                                            Margin="0,10"
+                                                            HorizontalAlignment="Center"
+                                                            FontWeight="Bold"
+                                                            Text="Чт" />
+                                                        <TextBlock
                                                             Grid.Column="6"
-                                                            MinWidth="30"
-                                                            HorizontalAlignment="Right"
-                                                            VerticalAlignment="Center"
-                                                            IsChecked="{Binding FridayIsCheckedModel}"
-                                                            IsEnabled="False" />
-                                                        <CheckBox
+                                                            Margin="0,10"
+                                                            HorizontalAlignment="Center"
+                                                            FontWeight="Bold"
+                                                            Text="Пт" />
+                                                        <TextBlock
                                                             Grid.Column="7"
-                                                            MinWidth="30"
-                                                            HorizontalAlignment="Right"
-                                                            VerticalAlignment="Center"
-                                                            IsChecked="{Binding SaturdayIsCheckedModel}"
-                                                            IsEnabled="False" />
-                                                        <CheckBox
+                                                            Margin="0,10"
+                                                            HorizontalAlignment="Center"
+                                                            FontWeight="Bold"
+                                                            Text="Сб" />
+                                                        <TextBlock
                                                             Grid.Column="8"
-                                                            MinWidth="30"
-                                                            HorizontalAlignment="Right"
-                                                            VerticalAlignment="Center"
-                                                            IsChecked="{Binding SundayIsCheckedModel}"
-                                                            IsEnabled="False" />
-                                                        <StackPanel
-                                                            Grid.Column="9"
-                                                            HorizontalAlignment="Right"
-                                                            Orientation="Horizontal">
-                                                            <ToggleSwitch
-                                                                Margin="20,0,0,0"
-                                                                HorizontalAlignment="Right"
-                                                                IsOn="{Binding NotificationIsOnModel, Mode=TwoWay}"
-                                                                OffContent="Disabled"
-                                                                OnContent="Enabled" />
-                                                            <Button
-                                                                Height="30"
-                                                                Margin="5,4"
-                                                                HorizontalAlignment="Right"
-                                                                Command="{Binding DataContext.DeleteNotificationCommand, ElementName=RootPage}"
-                                                                CommandParameter="{Binding}">
-                                                                <StackPanel Orientation="Horizontal">
-                                                                    <FontIcon
-                                                                        Grid.Column="0"
-                                                                        Margin="0,0,12,0"
-                                                                        VerticalAlignment="Center"
-                                                                        FontSize="16"
-                                                                        Glyph="&#xE107;" />
-                                                                    <TextBlock Text="Delete" />
-                                                                </StackPanel>
-                                                            </Button>
-                                                        </StackPanel>
+                                                            Margin="0,10"
+                                                            HorizontalAlignment="Center"
+                                                            FontWeight="Bold"
+                                                            Text="Вс" />
                                                     </Grid>
-                                                </DataTemplate>
-                                            </ListView.ItemTemplate>
-                                        </ListView>
+                                                </Border>
+                                                <ItemsControl HorizontalAlignment="Stretch" ItemsSource="{Binding NotificationCollectionModel}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Grid>
+                                                                <Grid.RowDefinitions>
+                                                                    <RowDefinition Height="Auto" />
+                                                                    <RowDefinition Height="Auto" />
+                                                                </Grid.RowDefinitions>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="80" />
+                                                                    <ColumnDefinition Width="80" />
+                                                                    <ColumnDefinition Width="44" />
+                                                                    <ColumnDefinition Width="44" />
+                                                                    <ColumnDefinition Width="44" />
+                                                                    <ColumnDefinition Width="44" />
+                                                                    <ColumnDefinition Width="44" />
+                                                                    <ColumnDefinition Width="44" />
+                                                                    <ColumnDefinition Width="44" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <TextBlock
+                                                                    Grid.Column="0"
+                                                                    Margin="20,0,0,0"
+                                                                    HorizontalAlignment="Left"
+                                                                    VerticalAlignment="Center"
+                                                                    FontWeight="Bold"
+                                                                    Text="{Binding IsEnabledModel}" />
+                                                                <TextBlock
+                                                                    Grid.Column="1"
+                                                                    Margin="10,0,0,0"
+                                                                    HorizontalAlignment="Left"
+                                                                    VerticalAlignment="Center"
+                                                                    Text="{Binding NotificationTimeModel}" />
+                                                                <CheckBox
+                                                                    Grid.Column="2"
+                                                                    HorizontalAlignment="Center"
+                                                                    VerticalAlignment="Center"
+                                                                    IsChecked="{Binding MondayIsCheckedModel}"
+                                                                    IsEnabled="False" />
+                                                                <CheckBox
+                                                                    Grid.Column="3"
+                                                                    HorizontalAlignment="Center"
+                                                                    VerticalAlignment="Center"
+                                                                    IsChecked="{Binding TuesdayIsCheckedModel}"
+                                                                    IsEnabled="False" />
+                                                                <CheckBox
+                                                                    Grid.Column="4"
+                                                                    HorizontalAlignment="Center"
+                                                                    VerticalAlignment="Center"
+                                                                    IsChecked="{Binding WednesdayIsCheckedModel}"
+                                                                    IsEnabled="False" />
+                                                                <CheckBox
+                                                                    Grid.Column="5"
+                                                                    HorizontalAlignment="Center"
+                                                                    VerticalAlignment="Center"
+                                                                    IsChecked="{Binding ThursdayIsCheckedModel}"
+                                                                    IsEnabled="False" />
+                                                                <CheckBox
+                                                                    Grid.Column="6"
+                                                                    HorizontalAlignment="Center"
+                                                                    VerticalAlignment="Center"
+                                                                    IsChecked="{Binding FridayIsCheckedModel}"
+                                                                    IsEnabled="False" />
+                                                                <CheckBox
+                                                                    Grid.Column="7"
+                                                                    HorizontalAlignment="Center"
+                                                                    VerticalAlignment="Center"
+                                                                    IsChecked="{Binding SaturdayIsCheckedModel}"
+                                                                    IsEnabled="False" />
+                                                                <CheckBox
+                                                                    Grid.Column="8"
+                                                                    HorizontalAlignment="Center"
+                                                                    VerticalAlignment="Center"
+                                                                    IsChecked="{Binding SundayIsCheckedModel}"
+                                                                    IsEnabled="False" />
+                                                                <StackPanel
+                                                                    Grid.Column="9"
+                                                                    HorizontalAlignment="Left"
+                                                                    Orientation="Horizontal">
+                                                                    <ToggleSwitch
+                                                                        Margin="20,0,0,0"
+                                                                        HorizontalAlignment="Right"
+                                                                        IsOn="{Binding NotificationIsOnModel, Mode=TwoWay}"
+                                                                        OffContent="Выкл"
+                                                                        OnContent="Вкл" />
+                                                                    <Button
+                                                                        Height="30"
+                                                                        Margin="5,4"
+                                                                        HorizontalAlignment="Right"
+                                                                        Command="{Binding DataContext.DeleteNotificationCommand, ElementName=RootPage}"
+                                                                        CommandParameter="{Binding}">
+                                                                        <StackPanel Orientation="Horizontal">
+                                                                            <FontIcon
+                                                                                Grid.Column="0"
+                                                                                Margin="0,0,12,0"
+                                                                                VerticalAlignment="Center"
+                                                                                FontSize="16"
+                                                                                Glyph="&#xE107;" />
+                                                                            <TextBlock Text="Удалить" />
+                                                                        </StackPanel>
+                                                                    </Button>
+                                                                </StackPanel>
+                                                            </Grid>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </ScrollViewer>
                                     </StackPanel>
                                 </Border>
-
                             </StackPanel>
                         </Grid>
                     </StackPanel>
                 </Expander>
 
-                <!--  О приложении  -->
                 <TextBlock
                     Margin="0,20,0,0"
                     Style="{StaticResource SubtitleTextBlockStyle}"
-                    Text="About" />
+                    Text="Обеды" />
+
+                <Border
+                    Padding="16"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <FontIcon
+                            Grid.Row="0"
+                            Grid.Column="0"
+                            Margin="0,0,12,0"
+                            VerticalAlignment="Center"
+                            FontSize="16"
+                            Foreground="{Binding LunchCheckBellBrush}"
+                            Glyph="{Binding LunchCheckBellGlyph}" />
+
+                        <StackPanel
+                            Grid.Row="0"
+                            Grid.Column="1"
+                            Grid.ColumnSpan="2">
+                            <TextBlock
+                                FontWeight="SemiBold"
+                                Style="{StaticResource BaseTextBlockStyle}"
+                                Text="Напоминание об обеде" />
+                            <TextBlock
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="Сообщать в Telegram, если обед не заказан" />
+                        </StackPanel>
+
+                        <StackPanel
+                            Grid.Row="1"
+                            Grid.Column="1"
+                            Grid.ColumnSpan="2"
+                            Margin="0,12,0,0"
+                            Spacing="8">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <ToggleSwitch
+                                    Grid.Row="0"
+                                    Grid.Column="0"
+                                    Margin="0,0,24,8"
+                                    Header="Будни"
+                                    IsOn="{Binding LunchWeekdayCheckIsOn, Mode=TwoWay}"
+                                    OffContent="Выкл"
+                                    OnContent="Вкл" />
+                                <TimePicker
+                                    Grid.Row="0"
+                                    Grid.Column="1"
+                                    Margin="0,0,0,8"
+                                    ClockIdentifier="24HourClock"
+                                    Header="Время"
+                                    IsEnabled="{Binding LunchWeekdayCheckIsOn}"
+                                    Time="{Binding LunchWeekdayTime, Mode=TwoWay}" />
+                                <ToggleSwitch
+                                    Grid.Row="1"
+                                    Grid.Column="0"
+                                    Margin="0,0,24,0"
+                                    Header="Выходные"
+                                    IsOn="{Binding LunchWeekendCheckIsOn, Mode=TwoWay}"
+                                    OffContent="Выкл"
+                                    OnContent="Вкл" />
+                                <TimePicker
+                                    Grid.Row="1"
+                                    Grid.Column="1"
+                                    ClockIdentifier="24HourClock"
+                                    Header="Время"
+                                    IsEnabled="{Binding LunchWeekendCheckIsOn}"
+                                    Time="{Binding LunchWeekendTime, Mode=TwoWay}" />
+                            </Grid>
+                            <TextBlock
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="В пятницу и выходные проверяется обед на понедельник" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <TextBlock
+                    Margin="0,20,0,0"
+                    Style="{StaticResource SubtitleTextBlockStyle}"
+                    Text="О приложении" />
 
                 <Expander
                     Padding="16"
@@ -507,7 +563,7 @@
                                 Margin="0,0,0,8"
                                 FontWeight="SemiBold"
                                 Style="{StaticResource BaseTextBlockStyle}"
-                                Text="To clone this repository" />
+                                Text="Клонировать репозиторий" />
                             <Border
                                 Padding="8,4"
                                 HorizontalAlignment="Right"
@@ -535,7 +591,7 @@
                                     Grid.Column="0"
                                     VerticalAlignment="Center"
                                     Style="{StaticResource BaseTextBlockStyle}"
-                                    Text="File a bug or request new sample" />
+                                    Text="Сообщить об ошибке или предложить улучшение" />
                                 <FontIcon
                                     Grid.Column="1"
                                     Margin="10,0,0,0"
@@ -555,7 +611,7 @@
                                     FontWeight="SemiBold"
                                     Foreground="{ThemeResource TextFillColorPrimaryBrush}"
                                     Style="{StaticResource BaseTextBlockStyle}"
-                                    Text="Лицензия / License" />
+                                    Text="Лицензия" />
                                 <TextBlock
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                     LineHeight="18"
@@ -566,7 +622,7 @@
                                     <TextBlock
                                         FontWeight="SemiBold"
                                         Style="{StaticResource CaptionTextBlockStyle}"
-                                        Text="📄 Полный текст лицензии:" />
+                                        Text="Полный текст лицензии:" />
                                     <HyperlinkButton Content="LICENSE файл в репозитории" NavigateUri="https://github.com/AlekseyZabrodin2/DeskAssistant/blob/main/LICENSE" />
                                 </StackPanel>
                             </StackPanel>
