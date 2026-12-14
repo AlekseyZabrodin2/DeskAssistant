@@ -337,7 +337,8 @@ namespace DeskAssistant.ViewModels
         [RelayCommand]
         private async Task OpenWebClientAndOrderLunch()
         {
-            var customer = new WebBrowser(_logger, _grpcClient);
+            var cafeSettings = App.GetService<Microsoft.Extensions.Options.IOptions<CafeLunchSettings>>().Value;
+            var customer = new WebBrowser(_logger, _grpcClient, cafeSettings);
             await customer.OrderLunchAsync();
 
             await GetAllTasksFromDbAsync();

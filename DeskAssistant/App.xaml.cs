@@ -3,6 +3,7 @@ using DeskAssistant.SecureService;
 using DeskAssistant.Services;
 using DeskAssistant.ViewModels;
 using DeskAssistant.Views;
+using DeskAssistant.WebClient;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -107,6 +108,7 @@ namespace DeskAssistant
                         services.Configure<EmailSettings>(configuration.GetSection(nameof(EmailSettings)));
                         services.Configure<EncryptionSettings>(configuration.GetSection(nameof(EncryptionSettings)));
                         services.Configure<NavigationPages>(context.Configuration.GetSection("NavigationPages"));
+                        services.Configure<CafeLunchSettings>(configuration.GetSection(CafeLunchSettings.SectionName));
                     })
                     .ConfigureLogging((context, logging) =>
                     {
