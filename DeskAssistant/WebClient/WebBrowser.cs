@@ -2,25 +2,32 @@
 using GrpcService;
 using Microsoft.Playwright;
 using NLog;
-using Polly;
 using System.Text.RegularExpressions;
 
 namespace DeskAssistant.WebClient
 {
     public class WebBrowser
     {
+        private static readonly TimeSpan OrderWaitTimeout = TimeSpan.FromMinutes(15);
+        private static readonly TimeSpan CartPollInterval = TimeSpan.FromSeconds(1);
+        private const string OrdersPageMarker = "/user?orders";
+
         private readonly ILogger _logger;
-        private EnumExtensions _enumExtensions = new();
-        private TaskService.TaskServiceClient _grpcClient;
-        private List<OrderItem> _orderItems;
-        private BrowserLocators _locators = new();
+        private readonly TaskService.TaskServiceClient _grpcClient;
+        private readonly CafeLunchSettings _settings;
+        private readonly EnumExtensions _enumExtensions = new();
+        private readonly BrowserLocators _locators = new();
+        private List<OrderItem> _lastCartSnapshot = new();
 
 
-        public WebBrowser(ILogger logger, TaskService.TaskServiceClient grpcClient)
-        {            
+
+        public WebBrowser(ILogger logger, TaskService.TaskServiceClient grpcClient, CafeLunchSettings settings)
+        {
             _logger = logger;
             _grpcClient = grpcClient;
+            _settings = settings;
         }
+
 
 
         public async Task OrderLunchAsync()
@@ -34,33 +41,27 @@ namespace DeskAssistant.WebClient
                     Microsoft.Playwright.Program.Main(new[] { "install" });
                 }
 
+                // await using закроет браузер даже при ошибке
                 await using var browser = await playwright.Chromium.LaunchAsync(
                     new()
                     {
-                        Headless = false,
-                        //SlowMo = 1000
+                        Headless = false
                     });
 
                 var page = await browser.NewPageAsync();
 
                 await SetupPageAsync(page);
-
                 await LoginAsync(page);
                 await NavigateToWeekMenuAsync(page);
-                await WaitForSendButtonAsync(page);
-                await ParseMenuAsync(page);
 
-                await WaitForOrderHistoryTabAndSendTaskAsync(page);
-
-                await browser.CloseAsync();
+                // Заказ пользователь оформляет вручную: ждём переход на страницу заказов и создаём задачи
+                await WaitForOrderAndCreateTasksAsync(page);
             }
             catch (Exception ex)
             {
-                _logger.Error($"Browser not Opened - [{ex.InnerException.Message}]");
+                _logger.Error(ex, "Ошибка при работе с сайтом кафе");
             }
         }
-
-
 
         private async Task SetupPageAsync(IPage page)
         {
@@ -72,13 +73,18 @@ namespace DeskAssistant.WebClient
 
         private async Task LoginAsync(IPage page)
         {
+            if (string.IsNullOrWhiteSpace(_settings.Login) || string.IsNullOrWhiteSpace(_settings.Password))
+            {
+                throw new InvalidOperationException("Не заданы логин или пароль кафе в настройке CafeLunch (appsettings).");
+            }
+
             await page.ClickAsync(_locators.AuthorisationButton);
             _logger.Trace("Authorisation button is clicked");
 
-            await page.FillAsync(_locators.PhoneSelectorField, "297051440");
+            await page.FillAsync(_locators.PhoneSelectorField, _settings.Login);
             _logger.Trace("Phone field is filled");
 
-            await page.FillAsync(_locators.PasswordSelectorField, "1440");
+            await page.FillAsync(_locators.PasswordSelectorField, _settings.Password);
             _logger.Trace("Password field is filled");
 
             await page.ClickAsync(_locators.LoginButton);
@@ -108,63 +114,82 @@ namespace DeskAssistant.WebClient
             }
             catch (Exception ex)
             {
-                _logger.Error($"Error in navigation - [{ex}]);");
+                _logger.Error(ex, "Ошибка перехода на страницу меню");
             }
         }
 
-        private async Task NavigateToMenuByButtonAsync(IPage page)
+        private async Task WaitForOrderAndCreateTasksAsync(IPage page)
+        {
+            _lastCartSnapshot = new List<OrderItem>();
+            var deadline = DateTime.UtcNow + OrderWaitTimeout;
+            string lastSnapshotSignature = string.Empty;
+
+            _logger.Info("Жду оформления заказа на сайте...");
+
+            while (!page.IsClosed && DateTime.UtcNow < deadline)
+            {
+                if (page.Url.Contains(OrdersPageMarker, StringComparison.OrdinalIgnoreCase))
+                    break;
+
+                var items = await TryParseCartAsync(page);
+                if (items.Count > 0)
+                {
+                    var signature = BuildSignature(items);
+                    if (signature != lastSnapshotSignature)
+                    {
+                        lastSnapshotSignature = signature;
+                        _lastCartSnapshot = items;
+                        LogCart(items);
+                    }
+                }
+
+                await Task.Delay(CartPollInterval);
+            }
+
+            if (page.IsClosed)
+            {
+                _logger.Warn("Браузер закрыт до оформления заказа, задача не создана");
+                return;
+            }
+
+            if (!page.Url.Contains(OrdersPageMarker, StringComparison.OrdinalIgnoreCase))
+            {
+                _logger.Warn("Страница заказов не открылась за отведённое время, задача не создана");
+                return;
+            }
+
+            if (_lastCartSnapshot.Count == 0)
+            {
+                _logger.Warn("Заказ оформлен, но состав корзины не был прочитан, задача не создана");
+                return;
+            }
+
+            foreach (var dateGroup in _lastCartSnapshot.GroupBy(item => item.Date))
+            {
+                await CreateTaskForLunch(dateGroup.ToList(), dateGroup.Key);
+            }
+
+            _lastCartSnapshot = new List<OrderItem>();
+            _logger.Info("Задачи на обед созданы");
+        }
+
+        private async Task<List<OrderItem>> TryParseCartAsync(IPage page)
         {
             try
             {
-                await page.HoverAsync(_locators.MenuButton);
-
-                await page.WaitForSelectorAsync(_locators.DropdownMenu,
-                    new()
-                    {
-                        Timeout = 3000,
-                        State = WaitForSelectorState.Visible
-                    });
-
-                await page.ClickAsync(_locators.WeekMenuButton);
-
-                await page.WaitForLoadStateAsync(LoadState.Load);
-
-
-                _logger.Info("Navigate to week menu success");
+                return await ParseOrdersTableAsync(page);
             }
-            catch (Exception ex)
+            catch (PlaywrightException ex)
             {
-                _logger.Error($"Error in navigation - [{ex}]);");
-            }            
+                // Страница в этот момент может перезагружаться
+                _logger.Trace($"Корзина пока не читается: {ex.Message}");
+                return new List<OrderItem>();
+            }
         }
 
-        private async Task WaitForSendButtonAsync(IPage page)
+        private async Task<List<OrderItem>> ParseOrdersTableAsync(IPage page)
         {
-            var browserPolly = Policy.Handle<Exception>()
-                .WaitAndRetryAsync(300, retryAttempt => TimeSpan.FromSeconds(1));
-
-            await browserPolly.ExecuteAsync(async () =>
-            {
-                if (page.IsClosed)
-                {
-                    _logger.Error("Page is close");
-                    return;
-                }
-
-                var element = await page.QuerySelectorAsync(_locators.SubmitOrderButton);
-
-                if (element == null)
-                {
-                    _logger.Error("Order button not found, retry...");
-                    throw new Exception();
-                }
-                _logger.Info("Order button is found");
-            });
-        }
-
-        private async Task<List<OrderItem>> ParseMenuAsync(IPage page)
-        {
-            _orderItems = new List<OrderItem>();
+            var orderItems = new List<OrderItem>();
 
             var dateOrder = await page.QuerySelectorAllAsync(_locators.DateHeader);
 
@@ -172,83 +197,100 @@ namespace DeskAssistant.WebClient
             {
                 var dateText = await dayHeader.TextContentAsync();
 
-                var dateMatch = Regex.Match(dateText, @"\d{2}\.\d{2}\.\d{4}");
+                var dateMatch = Regex.Match(dateText ?? string.Empty, @"\d{2}\.\d{2}\.\d{4}");
 
                 if (!dateMatch.Success) continue;
 
                 var orderDate = dateMatch.Value;
-                _logger.Trace($"Дата: {orderDate}");
 
                 var nextSibling = await dayHeader.EvaluateHandleAsync(_locators.ElementSibling);
-                if (nextSibling != null)
+                if (nextSibling == null) continue;
+
+                var table = await nextSibling.AsElement().QuerySelectorAsync(_locators.OrderTable);
+                if (table == null) continue;
+
+                var productCells = await table.QuerySelectorAllAsync("td.cart-product-name");
+                foreach (var cell in productCells)
                 {
-                    var table = await nextSibling.AsElement().QuerySelectorAsync(_locators.OrderTable);
-                    if (table != null)
+                    var productLink = await cell.QuerySelectorAsync(_locators.ProductLink);
+                    var productName = (productLink == null ? null : await productLink.TextContentAsync())?.Trim();
+                    if (string.IsNullOrEmpty(productName))
+                        continue;
+
+                    var dishesElement = await cell.QuerySelectorAsync("em");
+                    var dishesText = (dishesElement == null ? null : await dishesElement.TextContentAsync())?.Trim();
+                    var dishes = string.IsNullOrWhiteSpace(dishesText)
+                        ? new List<string>()
+                        : dishesText
+                            .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                            .Select(dish => dish.Trim())
+                            .Where(dish => !string.IsNullOrEmpty(dish))
+                            .ToList();
+
+                    orderItems.Add(new OrderItem
                     {
-                        var products = await table.QuerySelectorAllAsync(_locators.ProductLink);
-
-                        _logger.Trace($"   Найдено товаров: {products.Count}");
-
-                        foreach (var product in products)
-                        {
-                            var productName = (await product.TextContentAsync())?.Trim();
-                            if (!string.IsNullOrEmpty(productName))
-                            {
-                                _logger.Info($"   - {productName}");
-
-                                _orderItems.Add(new OrderItem
-                                {
-                                    Date = orderDate,
-                                    ProductName = productName
-                                });
-                            }
-                        }
-                    }
+                        Date = orderDate,
+                        ProductName = productName,
+                        Dishes = dishes
+                    });
                 }
             }
-            return _orderItems;
+
+            return orderItems;
         }
 
-        private async Task WaitForOrderHistoryTabAndSendTaskAsync(IPage page)
+        private static string BuildSignature(IEnumerable<OrderItem> items)
         {
-            var browserPolly = Policy.Handle<Exception>()
-                .WaitAndRetryAsync(60, retryAttempt => TimeSpan.FromSeconds(1));
+            return string.Join("|", items.Select(item =>
+                $"{item.Date}:{item.ProductName}:{string.Join(",", item.Dishes)}"));
+        }
 
-            await browserPolly.ExecuteAsync(async () =>
+        private void LogCart(IEnumerable<OrderItem> items)
+        {
+            foreach (var group in items.GroupBy(item => item.Date))
             {
-                if (page.IsClosed)
-                {
-                    _logger.Error("Page is close");
-                    return;
-                }
-
-                var element = await page.QuerySelectorAsync(_locators.OrderHistory);
-
-                if (element == null)
-                {
-                    _logger.Error("OrderHistory Tab not found, retry...");
-                    throw new Exception();
-                }
-
-                _logger.Info("OrderHistory Tab is found");
-
-                foreach (var orderItem in _orderItems)
-                {
-                    // Отправляем на сервер
-                    await CreateTaskForLunch(orderItem.ProductName, orderItem.Date);
-                }
-            });
+                _logger.Info($"Корзина на {group.Key}: {string.Join("; ", group.Select(item => item.ProductName))}");
+            }
         }
 
-
-        private async Task CreateTaskForLunch(string productName, string dueDate)
+        private async Task CreateTaskForLunch(IReadOnlyList<OrderItem> orderItems, string dueDate)
         {
+            var emptyRequest = new EmptyRequest();
+            var taskList = await _grpcClient.GetAllTasksAsync(emptyRequest);
+            var taskId = $"{taskList.Tasks.Count}-{"Tasks"}_{DateTime.Now:ddMMyyyyHHmmssfff}";
+
+            // Формат как в Telegram-боте: "Комплекс N" первой строкой (для отметок ✅), затем блюда с "•"
+            var complexNumber = orderItems
+                .Select(item => Regex.Match(item.ProductName, @"Комплекс\s*(\d+)", RegexOptions.IgnoreCase))
+                .FirstOrDefault(match => match.Success)?.Groups[1].Value;
+
+            var lines = new List<string>();
+            if (!string.IsNullOrEmpty(complexNumber))
+                lines.Add($"Комплекс {complexNumber}");
+
+            var dishes = orderItems.SelectMany(item => item.Dishes).ToList();
+            if (dishes.Count > 0)
+            {
+                lines.AddRange(dishes.Select(dish => $"• {dish}"));
+            }
+            else
+            {
+                var fallbackItems = orderItems
+                    .Select(item => item.ProductName)
+                    .Where(name => !Regex.IsMatch(name, @"^\s*Комплекс\s*\d+\s*$", RegexOptions.IgnoreCase))
+                    .ToList();
+                lines.AddRange(fallbackItems.Select(item => $"• {item}"));
+            }
+
             var request = new TaskItem
             {
+                Id = taskId,
                 Name = "Заказ обеда",
-                Description = productName,
+                Description = string.Join("\n", lines),
                 CreatedDate = DateTime.Now.ToString(),
                 DueDate = dueDate,
+                ReminderTime = TimeSpan.Zero.ToString(),
+                IsNotificationOn = false.ToString(),
                 Priority = _enumExtensions.PrioritiesLevelToString(PrioritiesLevelEnum.Средний),
                 Category = "Обеды",
                 IsCompleted = false.ToString(),
